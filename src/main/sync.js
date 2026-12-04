@@ -8,6 +8,7 @@ import { planSync, summarize } from './sync/engine'
 import { readState } from './sync/state'
 import { applySync } from './sync/apply'
 import { listManaged, moveUnit, setIgnored } from './sync/manage'
+import { previewUnit, resolveUnitPath } from './sync/preview'
 import {
   readManifest,
   addProfile as addProfileTo,
@@ -211,4 +212,17 @@ export function moveItem(cfg, path, toProfile) {
 
 export function setItemIgnored(cfg, path, ignored) {
   return setIgnored(repoDir(), path, ignored)
+}
+
+// ===== 單元預覽 =====
+
+// 預覽單元內容（side: 'local' 本機 / 'repo' 該 profile 在 repo 的版本）
+export function previewItem(cfg, unitPath, side, profile) {
+  return previewUnit({ claudeDir: claudeDir(), repoDir: repoDir(), home: homedir(), unitPath, side, profile })
+}
+
+// 單元的實際檔案路徑（供「在檔案總管中顯示」）；settings 鍵為 settings.json。不存在或不允許回傳 null
+export function itemFilePath(cfg, unitPath, side, profile) {
+  const r = resolveUnitPath({ claudeDir: claudeDir(), repoDir: repoDir(), unitPath, side, profile })
+  return !r.error && existsSync(r.path) ? r.path : null
 }

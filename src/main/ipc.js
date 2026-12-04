@@ -26,7 +26,9 @@ import {
   runSync,
   listItems,
   moveItem,
-  setItemIgnored
+  setItemIgnored,
+  previewItem,
+  itemFilePath
 } from './sync'
 
 export function registerIpc() {
@@ -159,6 +161,15 @@ export function registerIpc() {
   ipcMain.handle('sync:setItemIgnored', (event, path, ignored) =>
     setItemIgnored(store.get('sync'), path, ignored)
   )
+  ipcMain.handle('sync:previewItem', (event, path, side, profile) =>
+    previewItem(store.get('sync'), path, side, profile)
+  )
+  // 只在檔案總管中選取，不以預設程式開啟（避免 .js / .bat 等腳本被直接執行）
+  ipcMain.handle('sync:revealItem', (event, path, side, profile) => {
+    const p = itemFilePath(store.get('sync'), path, side, profile)
+    if (p) shell.showItemInFolder(p)
+    return !!p
+  })
   ipcMain.handle('sync:openBackup', (event, dir) => {
     // 只允許開啟 CIM 自己的備份目錄
     const root = join(app.getPath('userData'), 'sync-backups')

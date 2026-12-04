@@ -72,6 +72,9 @@ contextBridge.exposeInMainWorld('api', {
   syncListItems: () => ipcRenderer.invoke('sync:listItems'),
   syncMoveItem: (path, toProfile) => ipcRenderer.invoke('sync:moveItem', path, toProfile),
   syncSetItemIgnored: (path, ignored) => ipcRenderer.invoke('sync:setItemIgnored', path, ignored),
+  // 單元預覽（side: 'local' | 'repo'；repo 需帶 profile）→ { ok, error?, exists, type, text?, truncated?, binary?, files?, main? }
+  syncPreviewItem: (path, side, profile) => ipcRenderer.invoke('sync:previewItem', path, side, profile),
+  syncRevealItem: (path, side, profile) => ipcRenderer.invoke('sync:revealItem', path, side, profile),
 
   // 複製文字到剪貼簿
   copyText: (text) => clipboard.writeText(text),

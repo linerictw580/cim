@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import Dropdown from './Dropdown'
 import ConfirmDialog from './ConfirmDialog'
+import UnitPreview from './UnitPreview'
+import { ChevronDownIcon } from './icons'
 import { optionsFor, toDecision, SKIP } from '../syncDecisions'
 
-// 一鍵雙向同步：檢查變更（對齊遠端 + 三方比對）→ 預覽 →（後續 stage）套用。
+// 一鍵雙向同步：檢查變更（對齊遠端 + 三方比對）→ 預覽 / 決定 → 套用。點項目名稱可展開內容預覽。
 
 // 單元顯示名稱：settings 鍵顯示為「settings.json › key」，其餘顯示路徑
 export function unitName(item) {
@@ -42,7 +44,8 @@ const SECTIONS = [
   {
     key: 'decide',
     title: '需要你決定',
-    match: (i) => ['conflict', 'remote-deleted', 'local-deleted', 'not-applicable', 'new'].includes(i.action)
+    match: (i) =>
+      ['conflict', 'remote-deleted', 'local-deleted', 'not-applicable', 'new'].includes(i.action)
   },
   {
     key: 'notice',
@@ -70,6 +73,7 @@ export default function SyncRun({ status, onSynced }) {
   const [result, setResult] = useState(null)
   const [choices, setChoices] = useState({}) // unitPath → 下拉選單值
   const [confirmDelete, setConfirmDelete] = useState(null) // 待確認的刪除項目
+  const [expanded, setExpanded] = useState(() => new Set()) // 展開預覽的 unitPath
 
   const profileLabel = (id) => (status.profiles.find((p) => p.id === id) || {}).label || id || '—'
   const subscribedProfiles = status.profiles.filter((p) => status.subscribed.includes(p.id))
@@ -81,6 +85,7 @@ export default function SyncRun({ status, onSynced }) {
     const r = await window.api.syncPreview()
     setBusy(null)
     setChoices({})
+    setExpanded(new Set())
     if (!r.ok) {
       setPlan(null)
       return setError(r.error || '檢查失敗')
@@ -124,6 +129,22 @@ export default function SyncRun({ status, onSynced }) {
     else apply()
   }
 
+  // 預覽的來源：本機有就看本機；repo 有就看該 profile 的版本；兩邊都有時並排比較
+  const previewSides = (i) => {
+    const sides = []
+    if (i.L) sides.push({ side: 'local', title: '本機' })
+    if (i.R && i.profile)
+      sides.push({ side: 'repo', profile: i.profile, title: `repo（${profileLabel(i.profile)}）` })
+    return i.action === 'error' ? [] : sides
+  }
+  const toggleExpand = (path) =>
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(path)) next.delete(path)
+      else next.add(path)
+      return next
+    })
+
   const newItems = plan ? plan.items.filter((i) => i.action === 'new') : []
   const setAllNew = (value) => {
     setChoices((c) => {
@@ -134,13 +155,14 @@ export default function SyncRun({ status, onSynced }) {
   }
   const bulkOptions = [
     { value: SKIP, label: '全部新項目…' },
-    ...subscribedProfiles.map((p) => ({ value: `assign:${p.id}`, label: `全部同步到「${p.label}」` })),
+    ...subscribedProfiles.map((p) => ({
+      value: `assign:${p.id}`,
+      label: `全部同步到「${p.label}」`
+    })),
     { value: 'ignore', label: '全部設為不同步' }
   ]
 
-  const decidedCount = plan
-    ? plan.items.filter((i) => toDecision(i, choices[i.path])).length
-    : 0
+  const decidedCount = plan ? plan.items.filter((i) => toDecision(i, choices[i.path])).length : 0
   const autoCount = plan ? plan.summary.push + plan.summary.pull : 0
   const undecided = plan ? plan.summary.decisions - decidedCount : 0
 
@@ -172,8 +194,12 @@ export default function SyncRun({ status, onSynced }) {
           {resultText(result)}
           {result.backupDir && (
             <>
-              {' '}本機被覆寫 / 刪除的檔案已備份，
-              <button className="link-btn" onClick={() => window.api.syncOpenBackup(result.backupDir)}>
+              {' '}
+              本機被覆寫 / 刪除的檔案已備份，
+              <button
+                className="link-btn"
+                onClick={() => window.api.syncOpenBackup(result.backupDir)}
+              >
                 開啟備份資料夾
               </button>
               。
@@ -199,34 +225,51 @@ export default function SyncRun({ status, onSynced }) {
                 </div>
               )}
               <ul className={`sync-list ${deciding ? 'sync-list--menus' : ''}`}>
-                {items.map((i) => (
-                  <li key={i.path} className="sync-list__row">
-                    <span className="sync-run__item">
-                      <span className="sync-list__name">
-                        {unitName(i)}
-                        {i.sensitive && ['push', 'new', 'conflict'].includes(i.action) && (
-                          <span className="sync-warn">可能含機密，請確認後再同步</span>
+                {items.map((i) => {
+                  const sides = previewSides(i)
+                  const isOpen = expanded.has(i.path)
+                  return (
+                    <li key={i.path} className="sync-list__entry">
+                      <div className="sync-list__row">
+                        <button
+                          className={`sync-run__item unit-toggle ${isOpen ? 'is-open' : ''}`}
+                          disabled={sides.length === 0}
+                          title={sides.length ? '預覽內容' : undefined}
+                          onClick={() => toggleExpand(i.path)}
+                        >
+                          <span className="sync-list__name">
+                            {sides.length > 0 && (
+                              <span className="unit-toggle__chevron">
+                                <ChevronDownIcon />
+                              </span>
+                            )}
+                            {unitName(i)}
+                            {i.sensitive && ['push', 'new', 'conflict'].includes(i.action) && (
+                              <span className="sync-warn">可能含機密，請確認後再同步</span>
+                            )}
+                          </span>
+                          {reasonOf(i, profileLabel) && (
+                            <span className="sync-list__count">{reasonOf(i, profileLabel)}</span>
+                          )}
+                        </button>
+                        {deciding ? (
+                          <Dropdown
+                            align="right"
+                            value={choices[i.path] || SKIP}
+                            options={optionsFor(i, subscribedProfiles)}
+                            onChange={(v) => setChoices((c) => ({ ...c, [i.path]: v }))}
+                          />
+                        ) : (
+                          i.profile &&
+                          sec.key !== 'notice' && (
+                            <span className="sync-list__tag">{profileLabel(i.profile)}</span>
+                          )
                         )}
-                      </span>
-                      {reasonOf(i, profileLabel) && (
-                        <span className="sync-list__count">{reasonOf(i, profileLabel)}</span>
-                      )}
-                    </span>
-                    {deciding ? (
-                      <Dropdown
-                        align="right"
-                        value={choices[i.path] || SKIP}
-                        options={optionsFor(i, subscribedProfiles)}
-                        onChange={(v) => setChoices((c) => ({ ...c, [i.path]: v }))}
-                      />
-                    ) : (
-                      i.profile &&
-                      sec.key !== 'notice' && (
-                        <span className="sync-list__tag">{profileLabel(i.profile)}</span>
-                      )
-                    )}
-                  </li>
-                ))}
+                      </div>
+                      {isOpen && <UnitPreview path={i.path} sides={sides} />}
+                    </li>
+                  )
+                })}
               </ul>
             </div>
           )
@@ -246,7 +289,9 @@ export default function SyncRun({ status, onSynced }) {
           confirmDelete
             ? `將刪除以下 ${confirmDelete.length} 個項目：${confirmDelete
                 .map(unitName)
-                .join('、')}。刪除本機的項目會先備份；從 repo 刪除後，其他裝置同步時也會詢問是否刪除。`
+                .join(
+                  '、'
+                )}。刪除本機的項目會先備份；從 repo 刪除後，其他裝置同步時也會詢問是否刪除。`
             : ''
         }
         confirmText="刪除並同步"

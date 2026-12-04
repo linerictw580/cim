@@ -243,6 +243,9 @@ profile 且 B ≠ ∅」→ 刪除確認。
 - **備份**：任何覆寫 / 刪除本機檔案前，把原內容複製到 `userData/sync-backups/<時間戳>/`；
   完成後 UI 顯示備份位置。
 - **刪除一律需確認**，雙向皆然。
+- **內容預覽**：檢查變更與項目管理的列表可展開預覽單元內容（本機 / repo 並排）。renderer 只傳單元路徑與來源，
+  實際路徑由主程序組出並套用排除清單與 `..` 檢查；「在檔案總管中顯示」只選取檔案，不以預設程式開啟
+  （避免 `.js` / `.bat` 等腳本被執行）。
 - Remote 必須為私有 repo；連線時 UI 提示使用者確認。
 - 指派 settings 鍵時，對可能含機密的鍵（`env`、`apiKeyHelper` 等）顯示警告，由使用者自審。
 - git 換行：CIM 的 clone 設定 `core.autocrlf=false`，確保寫入與讀回的 bytes 一致，hash 才穩定。
@@ -319,6 +322,7 @@ profile 且 B ≠ ∅」→ 刪除確認。
 - `src/main/sync/state.js` — 本機同步狀態 `userData/sync-state.json`（每單元 `{ hash, profile }`）
 - `src/main/sync/apply.js` — 套用同步：在 commitMutation 內重算計畫、驗證決策是否仍有效、寫入本機 / repo、成功後更新同步狀態
 - `src/main/sync/manage.js` — 項目管理：列出 repo 內項目、搬移 profile、設為 / 取消不同步
+- `src/main/sync/preview.js` — 單元內容預覽（settings 鍵值、檔案文字、目錄清單 + 主要 .md）與路徑防護
 - `test/*.test.js` — `npm test`（`node:test`）；`src/main/sync/` 內的 import 需寫明 `.js` 副檔名才能在 Node 直接載入
 - `src/main/store.js` — `sync` 持久化 key（deviceId / remoteUrl / lastSyncAt）
 - `src/main/ipc.js` — `sync:*` IPC handlers

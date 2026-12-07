@@ -106,7 +106,7 @@ export async function applySync(opts) {
         continue
       }
       const op = resolveOp(item, d, profileIds)
-      if (!op) return { ok: false, error: `「${item.path}」的決定無效（profile 不存在？）。` }
+      if (!op) return { ok: false, error: `「${item.path}」的決定無效（群組不存在？）。` }
       ops.push({ item, ...op })
     }
 

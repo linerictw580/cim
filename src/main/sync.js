@@ -109,14 +109,14 @@ export function disconnect() {
 export function addProfile(cfg, label) {
   return mutateManifest(repoDir(), (m) => {
     const r = addProfileTo(m, label)
-    return r.ok ? { ...r, message: `chore: 新增 profile ${r.profile.label}` } : r
+    return r.ok ? { ...r, message: `chore: 新增群組 ${r.profile.label}` } : r
   })
 }
 
 export function renameProfile(cfg, id, label) {
   return mutateManifest(repoDir(), (m) => {
     const r = renameProfileIn(m, id, label)
-    return r.ok ? { ...r, message: `chore: profile 改名為 ${(label || '').trim()}` } : r
+    return r.ok ? { ...r, message: `chore: 群組改名為 ${(label || '').trim()}` } : r
   })
 }
 
@@ -127,7 +127,7 @@ export function deleteProfile(cfg, id) {
     const r = deleteProfileFrom(m, id, profileIsEmpty(dir, id))
     if (!r.ok) return r
     rmSync(join(dir, 'profiles', id), { recursive: true, force: true }) // 可能殘留空的 settings.json
-    return { ...r, message: `chore: 刪除 profile ${label}` }
+    return { ...r, message: `chore: 刪除群組 ${label}` }
   })
 }
 
@@ -136,7 +136,7 @@ export function setSubscriptions(cfg, profileIds) {
   const id = cfg.deviceId
   return mutateManifest(repoDir(), (m) => {
     const r = setDeviceProfiles(m, id, profileIds)
-    return r.ok ? { ...r, message: `chore: 更新 ${id} 訂閱的 profile` } : r
+    return r.ok ? { ...r, message: `chore: 更新 ${id} 訂閱的群組` } : r
   })
 }
 

@@ -43,7 +43,7 @@ export function moveUnit(repoDir, path, toProfile) {
   return withManifest(repoDir, (m) => {
     if (isExcluded(path)) return { ok: false, error: '此項目不允許同步。' }
     const target = m.profiles.find((p) => p.id === toProfile)
-    if (!target) return { ok: false, error: '找不到目標 profile。' }
+    if (!target) return { ok: false, error: '找不到目標群組。' }
     const u = scanRepoUnits(repoDir).get(path)
     if (!u) return { ok: false, error: '此項目已不在 repo 中，請重新整理。' }
     if (u.profiles.length === 1 && u.profiles[0] === toProfile) return { ok: true, message: '' }
@@ -68,7 +68,7 @@ export function moveUnit(repoDir, path, toProfile) {
       const r = removeFromProfile(repoDir, pid, path)
       if (!r.ok) return { ok: false, error: r.error }
     }
-    return { ok: true, message: `sync: ${path} 移到 profile ${target.label}` }
+    return { ok: true, message: `sync: ${path} 移到群組 ${target.label}` }
   })
 }
 

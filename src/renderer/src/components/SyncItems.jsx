@@ -81,7 +81,7 @@ export default function SyncItems({ status }) {
       {open && data && (
         <>
           <p className="field__hint">
-            改變歸屬會立即更新 repo；其他裝置下次同步時套用。移到某裝置沒訂閱的 profile
+            改變歸屬會立即更新 repo；其他裝置下次同步時套用。移到某裝置沒訂閱的群組
             後，該裝置會詢問是否刪除本機的那份。
           </p>
           {data.units.length === 0 ? (
@@ -105,7 +105,7 @@ export default function SyncItems({ status }) {
                       </span>
                       {u.profiles.length > 1 && (
                         <span className="field__hint--error">
-                          同時出現在多個 profile，請選擇要保留的 profile
+                          同時出現在多個群組，請選擇要保留的群組
                         </span>
                       )}
                     </button>
@@ -155,7 +155,7 @@ export default function SyncItems({ status }) {
                   </li>
                 ))}
               </ul>
-              <p className="field__hint">恢復後，下次同步時會以新項目詢問要歸到哪個 profile。</p>
+              <p className="field__hint">恢復後，下次同步時會以新項目詢問要歸到哪個群組。</p>
             </div>
           )}
         </>

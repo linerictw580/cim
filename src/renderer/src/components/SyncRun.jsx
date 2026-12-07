@@ -26,11 +26,11 @@ function reasonOf(item, profileLabel) {
     case 'not-applicable':
       return item.modified ? '不再套用到本機（本機有修改）' : '不再套用到本機'
     case 'new':
-      return '新項目，尚未指派 profile'
+      return '新項目，尚未指派群組'
     case 'name-taken':
       return `名稱已被「${profileLabel(item.profile)}」使用，本機的這份不會同步`
     case 'duplicate':
-      return `同時出現在多個 profile：${(item.profiles || []).map(profileLabel).join('、')}`
+      return `同時出現在多個群組：${(item.profiles || []).map(profileLabel).join('、')}`
     case 'error':
       return item.error
     default:

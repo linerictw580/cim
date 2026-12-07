@@ -39,6 +39,9 @@ CIM 內建的「同步」功能：把使用者層級的 Claude Code 設定（`~/
 
 ## 2. Profile 模型
 
+> **用語**：介面、錯誤訊息與同步 repo 的 commit 訊息一律稱為「**群組**」，較直覺；
+> 程式碼、本文件、repo 目錄（`profiles/`）與 manifest 欄位沿用 `profile`，資料格式不變。
+
 | | `common` | 自訂 profile（例：work、home） |
 |---|---|---|
 | 存在 | 內建，永遠存在 | 使用者自行新增 |

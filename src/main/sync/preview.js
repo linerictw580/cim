@@ -21,7 +21,7 @@ export function resolveUnitPath({ claudeDir, repoDir, unitPath, side, profile })
   let base
   if (side === 'local') base = claudeDir
   else if (side === 'repo') {
-    if (typeof profile !== 'string' || !PROFILE_RE.test(profile)) return { error: '無效的 profile。' }
+    if (typeof profile !== 'string' || !PROFILE_RE.test(profile)) return { error: '無效的群組。' }
     base = join(repoDir, 'profiles', profile)
   } else return { error: '無效的來源。' }
 

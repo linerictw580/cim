@@ -48,9 +48,9 @@ export default function SyncProfiles({ status, onChanged }) {
   return (
     <>
       <div className="field">
-        <span className="field__label">Profile</span>
+        <span className="field__label">群組</span>
         <p className="field__hint">
-          每個設定項目屬於一個 profile，每台裝置套用它訂閱的 profile。「通用」為內建，所有裝置都會套用。
+          每個設定項目屬於一個群組，每台裝置套用它訂閱的群組。「通用」為內建，所有裝置都會套用。
         </p>
         <ul className="sync-list">
           {status.profiles.map((p) => (
@@ -107,11 +107,11 @@ export default function SyncProfiles({ status, onChanged }) {
             </li>
           ))}
         </ul>
-        <p className="field__hint">勾選代表本機（{status.deviceId}）訂閱該 profile。</p>
+        <p className="field__hint">勾選代表本機（{status.deviceId}）訂閱該群組。</p>
         <div className="profile-add">
           <input
             className="field__input"
-            placeholder="新 profile 名稱，如 工作 / 家裡"
+            placeholder="新群組名稱，如 工作 / 家裡"
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
@@ -143,8 +143,8 @@ export default function SyncProfiles({ status, onChanged }) {
 
       <ConfirmDialog
         open={!!deleting}
-        title="刪除 profile"
-        message={deleting ? `確定要刪除「${deleting.label}」？只有 profile 內沒有任何項目時才能刪除。` : ''}
+        title="刪除群組"
+        message={deleting ? `確定要刪除「${deleting.label}」？只有群組內沒有任何項目時才能刪除。` : ''}
         confirmText="刪除"
         onConfirm={handleDelete}
         onCancel={() => setDeleting(null)}

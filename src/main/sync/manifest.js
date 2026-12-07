@@ -41,10 +41,10 @@ export function validateDeviceId(id) {
 
 function cleanLabel(m, label, exceptId) {
   const l = (label || '').trim()
-  if (!l) return { error: '請輸入 profile 名稱。' }
-  if (l.length > LABEL_MAX) return { error: `profile 名稱最多 ${LABEL_MAX} 個字。` }
+  if (!l) return { error: '請輸入群組名稱。' }
+  if (l.length > LABEL_MAX) return { error: `群組名稱最多 ${LABEL_MAX} 個字。` }
   const dup = m.profiles.some((p) => p.id !== exceptId && p.label.toLowerCase() === l.toLowerCase())
-  if (dup) return { error: `已有名為「${l}」的 profile。` }
+  if (dup) return { error: `已有名為「${l}」的群組。` }
   return { label: l }
 }
 
@@ -70,8 +70,8 @@ export function addProfile(m, label) {
 
 export function renameProfile(m, id, label) {
   const p = m.profiles.find((x) => x.id === id)
-  if (!p) return { ok: false, error: '找不到此 profile。' }
-  if (p.builtin) return { ok: false, error: '內建 profile 無法改名。' }
+  if (!p) return { ok: false, error: '找不到此群組。' }
+  if (p.builtin) return { ok: false, error: '內建群組無法改名。' }
   const c = cleanLabel(m, label, id)
   if (c.error) return { ok: false, error: c.error }
   p.label = c.label
@@ -81,10 +81,10 @@ export function renameProfile(m, id, label) {
 // 刪除 profile。是否為空（repo 內無任何單元）由呼叫端檢查後以 isEmpty 傳入
 export function deleteProfile(m, id, isEmpty) {
   const p = m.profiles.find((x) => x.id === id)
-  if (!p) return { ok: false, error: '找不到此 profile。' }
-  if (p.builtin) return { ok: false, error: '內建 profile 無法刪除。' }
+  if (!p) return { ok: false, error: '找不到此群組。' }
+  if (p.builtin) return { ok: false, error: '內建群組無法刪除。' }
   if (!isEmpty)
-    return { ok: false, error: `「${p.label}」內還有項目，請先移到其他 profile 或設為不同步。` }
+    return { ok: false, error: `「${p.label}」內還有項目，請先移到其他群組或設為不同步。` }
   m.profiles = m.profiles.filter((x) => x.id !== id)
   for (const d of m.devices) d.profiles = (d.profiles || []).filter((x) => x !== id)
   return { ok: true }

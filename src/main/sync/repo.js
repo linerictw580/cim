@@ -91,8 +91,8 @@ function writeReadme(dir) {
       '',
       '此 repo 由 CIM（Claude Instance Manager）代管，用於跨裝置同步使用者層級的 Claude Code 設定（~/.claude）。',
       '',
-      '- `cim-sync.json`：profile 清單、各裝置訂閱的 profile、不同步的項目。',
-      '- `profiles/<id>/`：屬於該 profile 的設定；每台裝置套用它所訂閱的 profile（common 為所有裝置共用）。',
+      '- `cim-sync.json`：群組（profile）清單、各裝置訂閱的群組、不同步的項目。',
+      '- `profiles/<id>/`：屬於該群組的設定；每台裝置套用它所訂閱的群組（common 為所有裝置共用）。',
       '',
       '目錄結構與 cim-sync.json 由 CIM 維護，請避免手動修改。',
       ''

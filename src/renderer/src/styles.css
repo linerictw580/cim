@@ -1682,13 +1682,36 @@ body {
 }
 
 .diff__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
   font-size: 12px;
   color: var(--text-dim);
   margin: 6px 0 4px;
 }
 
-/* 整張表只有一個捲軸：左右一起捲動 */
+/* 左邊說明可換行；右邊按鈕固定大小、不被擠壓，放不下時整組換到下一行 */
+.diff__summary-text {
+  flex: 1 1 200px;
+}
+
+.diff__nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.diff__pos {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 整張表只有一個捲軸：左右一起捲動。position: relative 讓列的 offsetTop 以表格為基準（跳轉用） */
 .diff__body {
+  position: relative;
   max-height: 420px;
   overflow: auto;
   background: var(--bg);
@@ -1743,4 +1766,9 @@ body {
     transparent 0 4px,
     rgba(255, 255, 255, 0.04) 4px 8px
   );
+}
+
+/* 「上一處 / 下一處」目前所在的差異區塊：左側標示線 */
+.diff__row--current {
+  box-shadow: inset 3px 0 0 var(--accent);
 }

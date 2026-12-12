@@ -1668,3 +1668,79 @@ body {
   max-height: 120px;
   overflow: auto;
 }
+
+/* ===== 預覽：逐行比對（DiffView） ===== */
+
+.unit-preview--diff {
+  display: block;
+}
+
+.diff__heads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.diff__summary {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin: 6px 0 4px;
+}
+
+/* 整張表只有一個捲軸：左右一起捲動 */
+.diff__body {
+  max-height: 420px;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* 每一列固定四欄：左行號、左內容、右行號、右內容；長行換行時同一列一起變高 */
+.diff__row {
+  display: grid;
+  grid-template-columns: var(--no-w) minmax(0, 1fr) var(--no-w) minmax(0, 1fr);
+}
+
+.diff__no {
+  padding: 0 6px;
+  text-align: right;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.diff__text {
+  padding: 0 8px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  min-width: 0;
+}
+
+/* 右半邊與左半邊之間的分隔線 */
+.diff__row > :nth-child(3) {
+  border-left: 1px solid var(--border);
+}
+
+.diff__no--del,
+.diff__text--del {
+  background: rgba(248, 81, 73, 0.18);
+}
+
+.diff__no--add,
+.diff__text--add {
+  background: rgba(63, 185, 80, 0.18);
+}
+
+/* 一邊多出的行，另一邊補的空白列 */
+.diff__no--empty,
+.diff__text--empty {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 4px,
+    rgba(255, 255, 255, 0.04) 4px 8px
+  );
+}

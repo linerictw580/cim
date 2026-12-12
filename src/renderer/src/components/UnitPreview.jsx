@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import DiffView from './DiffView'
 
-// 同步單元的內容預覽（唯讀）。sides 有兩個時並排顯示，方便比較本機與 repo 的差異。
+// 同步單元的內容預覽（唯讀）。sides 有兩個時：兩邊都是文字就逐行比對（DiffView），
+// 否則並排顯示（資料夾、二進位檔、只有一邊存在）。規格見 docs/sync-design.md §7。
 // sides: [{ side: 'local' | 'repo', profile?, title }]
 
 function formatSize(n) {
@@ -22,31 +24,27 @@ function TextBlock({ data }) {
   )
 }
 
-function Pane({ path, side, profile, title }) {
-  const [data, setData] = useState(null)
+function PaneHead({ path, side, profile, title, data }) {
+  return (
+    <div className="unit-preview__head">
+      <span>{title}</span>
+      {data?.ok && data.exists && (
+        <button
+          className="link-btn"
+          title={data.type === 'key' ? '選取 settings.json' : undefined}
+          onClick={() => window.api.syncRevealItem(path, side, profile)}
+        >
+          在檔案總管中顯示
+        </button>
+      )}
+    </div>
+  )
+}
 
-  useEffect(() => {
-    let alive = true
-    window.api.syncPreviewItem(path, side, profile).then((r) => alive && setData(r))
-    return () => {
-      alive = false
-    }
-  }, [path, side, profile])
-
+function Pane({ path, side, profile, title, data }) {
   return (
     <div className="unit-preview__pane">
-      <div className="unit-preview__head">
-        <span>{title}</span>
-        {data?.ok && data.exists && (
-          <button
-            className="link-btn"
-            title={data.type === 'key' ? '選取 settings.json' : undefined}
-            onClick={() => window.api.syncRevealItem(path, side, profile)}
-          >
-            在檔案總管中顯示
-          </button>
-        )}
-      </div>
+      <PaneHead path={path} side={side} profile={profile} title={title} data={data} />
       {!data ? (
         <p className="field__hint">讀取中…</p>
       ) : !data.ok ? (
@@ -79,11 +77,46 @@ function Pane({ path, side, profile, title }) {
   )
 }
 
+// 可以逐行比對：存在、是單一檔案或 settings 鍵、不是二進位檔
+const isText = (d) => d?.ok && d.exists && (d.type === 'file' || d.type === 'key') && !d.binary
+
 export default function UnitPreview({ path, sides }) {
+  const sideKey = sides.map((s) => `${s.side}:${s.profile || ''}`).join('|')
+  const [data, setData] = useState({}) // sideKey 中每一邊的 key → 預覽結果
+
+  useEffect(() => {
+    let alive = true
+    setData({})
+    for (const s of sides) {
+      const k = `${s.side}:${s.profile || ''}`
+      window.api
+        .syncPreviewItem(path, s.side, s.profile)
+        .then((r) => alive && setData((prev) => ({ ...prev, [k]: r })))
+    }
+    return () => {
+      alive = false
+    }
+    // sides 每次 render 都是新陣列，以 sideKey 判斷來源是否真的改變
+  }, [path, sideKey])
+
+  const dataOf = (s) => data[`${s.side}:${s.profile || ''}`]
+  if (sides.length === 2 && sides.every((s) => isText(dataOf(s)))) {
+    return (
+      <div className="unit-preview unit-preview--diff">
+        <DiffView
+          left={dataOf(sides[0])}
+          right={dataOf(sides[1])}
+          heads={sides.map((s) => (
+            <PaneHead key={`${s.side}:${s.profile || ''}`} path={path} {...s} data={dataOf(s)} />
+          ))}
+        />
+      </div>
+    )
+  }
   return (
     <div className="unit-preview" style={{ '--cols': sides.length }}>
       {sides.map((s) => (
-        <Pane key={`${s.side}:${s.profile || ''}`} path={path} {...s} />
+        <Pane key={`${s.side}:${s.profile || ''}`} path={path} {...s} data={dataOf(s)} />
       ))}
     </div>
   )

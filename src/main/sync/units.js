@@ -119,6 +119,7 @@ export function scanUnits(baseDir) {
       const path = `${g.key}/${e.name}`
       if (isExcluded(path)) continue
       if (!e.isDirectory() && !e.isFile()) continue
+      if (e.isDirectory() && !hasFiles(join(dir, e.name))) continue
       units.push({ path, kind: e.isDirectory() ? 'dir' : 'file', group: g.key, label: e.name })
     }
   }
@@ -223,12 +224,23 @@ function sha(...parts) {
   return 'sha256:' + h.digest('hex')
 }
 
-// 檔案 / 目錄內容 hash；不存在回傳 null。
+// 目錄內（含子目錄）是否至少有一個檔案。
+// git 不記錄空目錄，空目錄推送後 repo 中不會出現，因此視同不存在（§4）。
+function hasFiles(dir) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.isFile()) return true
+    if (e.isDirectory() && hasFiles(join(dir, e.name))) return true
+  }
+  return false
+}
+
+// 檔案 / 目錄內容 hash；不存在或為空目錄時回傳 null。
 // 目錄：依排序後的相對路徑（/ 分隔）逐一納入「路徑 + 內容」，與檔案系統列舉順序無關。
 export function hashPath(p) {
   if (!existsSync(p)) return null
   const st = statSync(p)
   if (st.isFile()) return sha('f\0', readFileSync(p))
+  if (!hasFiles(p)) return null
   const entries = []
   const walk = (dir, rel) => {
     for (const name of readdirSync(dir).sort()) {

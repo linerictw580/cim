@@ -254,3 +254,22 @@ test('指派到不存在的 profile 會被拒絕', async () => {
   const r = await apply(A, { 'CLAUDE.md': { action: 'new', choice: 'assign', profile: 'p-ghost' } })
   assert.equal(r.ok, false)
 })
+
+// git 不記錄空目錄：若把空目錄當單元，推送後 repo 中沒有它，下次同步會一直被問「遠端已刪除」
+test('空目錄（含只有空子目錄）不是單元，同步後不會被誤判為遠端刪除', async () => {
+  const { A } = await twoDevices()
+  write(join(A.claudeDir, 'skills', 'release', 'SKILL.md'), 'v1')
+  mkdirSync(join(A.claudeDir, 'skills', 'empty'), { recursive: true })
+  mkdirSync(join(A.claudeDir, 'skills', 'nested', 'sub'), { recursive: true })
+
+  const p1 = await preview(A)
+  assert.equal(p1['skills/empty'], undefined, '空目錄不應列為新項目')
+  assert.equal(p1['skills/nested'], undefined, '只有空子目錄的目錄不應列為新項目')
+  assert.ok((await assignAllNew(A, 'common')).ok)
+
+  const p2 = await preview(A)
+  assert.ok(
+    Object.values(p2).every((i) => i.action === 'none'),
+    JSON.stringify(Object.values(p2).map((i) => [i.path, i.action]))
+  )
+})

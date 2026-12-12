@@ -197,3 +197,21 @@ test('writeSettingsKeys 遇到損毀的 settings.json 拒絕寫入', () => {
   assert.equal(writeSettingsKeys(root, { a: 1 }).ok, false)
   assert.equal(readFileSync(join(root, 'settings.json'), 'utf8'), '{ broken')
 })
+
+// cim-docs 是 CIM 自訂目錄（非 Claude Code 內建），第一層每個子項目是一個單元，排除規則照舊
+test('cim-docs 第一層每個子項目是一個單元，隱藏項目與空目錄不納入', () => {
+  write(join(root, 'cim-docs', 'game-ecosystem.md'), '# games')
+  write(join(root, 'cim-docs', 'games', 'portal', 'arch.md'), 'x')
+  write(join(root, 'cim-docs', '.obsidian', 'app.json'), '{}')
+  mkdirSync(join(root, 'cim-docs', 'drafts'), { recursive: true })
+
+  const units = scanUnits(root).units.filter((u) => u.group === 'cim-docs')
+  assert.deepEqual(
+    units.map((u) => [u.path, u.kind]).sort(),
+    [
+      ['cim-docs/game-ecosystem.md', 'file'],
+      ['cim-docs/games', 'dir']
+    ]
+  )
+  assert.equal(isExcluded('cim-docs/.obsidian'), true)
+})

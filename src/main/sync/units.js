@@ -22,7 +22,9 @@ export const DIR_GROUPS = [
   // hook 的定義在 settings.json#hooks；這裡是 hook 定義所呼叫的腳本檔
   { key: 'hooks', label: 'Hooks 腳本 (hooks/)' },
   { key: 'themes', label: '主題 (themes/)' },
-  { key: 'workflows', label: 'Workflows (workflows/)' }
+  { key: 'workflows', label: 'Workflows (workflows/)' },
+  // CIM 自訂目錄（非 Claude Code 內建、不會被自動載入），放需要跨裝置同步的全域文件
+  { key: 'cim-docs', label: '自訂文件 (cim-docs/)' }
 ]
 export const SETTINGS_GROUP = { key: SETTINGS_FILE, label: '設定 (settings.json)' }
 

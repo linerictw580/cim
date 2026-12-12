@@ -303,3 +303,45 @@ test('單元內有超過 5 MB 的檔案時標為錯誤，不推送；原本已�
   const p3 = await preview(A)
   assert.equal(p3['skills/release'].action, 'none')
 })
+
+// 使用者情境：全域知識文件放在 ~/.claude/cim-docs/，跨電腦同步；B 原本沒有 cim-docs/ 目錄
+test('cim-docs：A 新增後 B 拉到（自動建立目錄、多層子目錄），B 修改後 A 拿到，兩邊同改為衝突', async () => {
+  const { A, B } = await twoDevices()
+  write(join(A.claudeDir, 'cim-docs', 'game-ecosystem.md'), '# games v1')
+  write(join(A.claudeDir, 'cim-docs', 'games', 'portal', 'deep', 'arch.md'), 'portal')
+  write(join(A.claudeDir, 'cim-docs', 'games', 'whospy.md'), 'whospy')
+
+  const pa = await preview(A)
+  assert.equal(pa['cim-docs/game-ecosystem.md'].action, 'new', '新文件要詢問指派群組')
+  assert.equal(pa['cim-docs/games'].action, 'new')
+  assert.ok((await assignAllNew(A, 'common')).ok)
+
+  assert.equal(existsSync(join(B.claudeDir, 'cim-docs')), false)
+  const pb = await preview(B)
+  assert.equal(pb['cim-docs/game-ecosystem.md'].action, 'pull')
+  assert.equal(pb['cim-docs/games'].action, 'pull')
+  assert.ok((await apply(B, {})).ok)
+  assert.equal(read(join(B.claudeDir, 'cim-docs', 'game-ecosystem.md')), '# games v1')
+  assert.equal(read(join(B.claudeDir, 'cim-docs', 'games', 'portal', 'deep', 'arch.md')), 'portal')
+  assert.equal(read(join(B.claudeDir, 'cim-docs', 'games', 'whospy.md')), 'whospy')
+
+  // B 修改（含資料夾單元深層的檔案）→ A 同步拿到
+  write(join(B.claudeDir, 'cim-docs', 'game-ecosystem.md'), '# games v2')
+  write(join(B.claudeDir, 'cim-docs', 'games', 'portal', 'deep', 'arch.md'), 'portal v2')
+  assert.equal((await preview(B))['cim-docs/games'].action, 'push')
+  assert.ok((await apply(B, {})).ok)
+  const pa2 = await preview(A)
+  assert.equal(pa2['cim-docs/game-ecosystem.md'].action, 'pull')
+  assert.ok((await apply(A, {})).ok)
+  assert.equal(read(join(A.claudeDir, 'cim-docs', 'game-ecosystem.md')), '# games v2')
+  assert.equal(read(join(A.claudeDir, 'cim-docs', 'games', 'portal', 'deep', 'arch.md')), 'portal v2')
+
+  // 兩邊同時修改 → 衝突，未決定前兩邊都不動
+  write(join(A.claudeDir, 'cim-docs', 'game-ecosystem.md'), '# A edit')
+  write(join(B.claudeDir, 'cim-docs', 'game-ecosystem.md'), '# B edit')
+  assert.ok((await apply(A, {})).ok)
+  const pb3 = await preview(B)
+  assert.equal(pb3['cim-docs/game-ecosystem.md'].action, 'conflict')
+  assert.ok((await apply(B, {})).ok)
+  assert.equal(read(join(B.claudeDir, 'cim-docs', 'game-ecosystem.md')), '# B edit')
+})

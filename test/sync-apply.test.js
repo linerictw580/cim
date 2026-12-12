@@ -273,3 +273,33 @@ test('空目錄（含只有空子目錄）不是單元，同步後不會被誤�
     JSON.stringify(Object.values(p2).map((i) => [i.path, i.action]))
   )
 })
+
+// 檔案一旦推送就永久留在 git 歷史中，過大的檔案必須在推送前擋下
+test('單元內有超過 5 MB 的檔案時標為錯誤，不推送；原本已同步的版本也不受影響', async () => {
+  const { A, B } = await twoDevices()
+  const big = Buffer.alloc(5 * 1024 * 1024 + 1, 'x')
+  write(join(A.claudeDir, 'skills', 'release', 'SKILL.md'), 'v1')
+  write(join(A.claudeDir, 'skills', 'media', 'clip.bin'), big)
+  write(join(A.claudeDir, 'skills', 'ok', 'SKILL.md'), 'ok')
+
+  const p1 = await preview(A)
+  assert.equal(p1['skills/media'].action, 'error')
+  assert.match(p1['skills/media'].error, /clip\.bin/)
+  assert.ok((await assignAllNew(A, 'common')).ok)
+  await apply(B, {})
+  assert.equal(existsSync(join(B.claudeDir, 'skills', 'media')), false, '過大的單元不應進入 repo')
+
+  // 已同步的單元之後被放進大檔案：不推送，其他裝置維持原版本
+  write(join(A.claudeDir, 'skills', 'release', 'big.bin'), big)
+  const p2 = await preview(A)
+  assert.equal(p2['skills/release'].action, 'error')
+  assert.match(p2['skills/release'].error, /big\.bin/)
+  assert.ok((await apply(A, {})).ok)
+  const pb = await preview(B)
+  assert.equal(pb['skills/release'].action, 'none')
+
+  // 移除大檔案後恢復正常同步（同步基準沒有因錯誤而遺失）
+  rmSync(join(A.claudeDir, 'skills', 'release', 'big.bin'))
+  const p3 = await preview(A)
+  assert.equal(p3['skills/release'].action, 'none')
+})

@@ -7,7 +7,9 @@ import {
   repoUnitHash,
   settingsKeyOf,
   isExcluded,
-  looksSensitive
+  looksSensitive,
+  findOversized,
+  MAX_FILE_BYTES
 } from './units.js'
 import { join } from 'path'
 
@@ -133,6 +135,21 @@ export function planSync({ claudeDir, repoDir, home, deviceId, manifest, state }
     if (isKey && settingsError) {
       items.push({ ...info, action: 'error', error: settingsError })
       continue
+    }
+
+    // 本機內容有過大的檔案：整個單元不參與同步（不推送、不拉取、不刪除），保留原同步基準
+    if (!isKey) {
+      const big = findOversized(join(claudeDir, path))
+      if (big !== null) {
+        const name = big ? `${path}/${big}` : path
+        const mb = MAX_FILE_BYTES / 1024 / 1024
+        items.push({
+          ...info,
+          action: 'error',
+          error: `「${name}」超過 ${mb} MB，此項目不會同步。請移除或縮小該檔案。`
+        })
+        continue
+      }
     }
 
     const L = isKey

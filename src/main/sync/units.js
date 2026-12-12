@@ -234,6 +234,22 @@ function hasFiles(dir) {
   return false
 }
 
+// 單一檔案大小上限（§4）：檔案一旦推送就永久留在 git 歷史中，過大的檔案在推送前擋下
+export const MAX_FILE_BYTES = 5 * 1024 * 1024
+
+// 找出單元（檔案或目錄）內第一個超過上限的檔案，回傳相對於單元的路徑（單元本身是檔案時為 ''）；
+// 沒有或不存在時回傳 null
+export function findOversized(p) {
+  if (!existsSync(p)) return null
+  const st = statSync(p)
+  if (st.isFile()) return st.size > MAX_FILE_BYTES ? '' : null
+  for (const name of readdirSync(p).sort()) {
+    const r = findOversized(join(p, name))
+    if (r !== null) return r ? `${name}/${r}` : name
+  }
+  return null
+}
+
 // 檔案 / 目錄內容 hash；不存在或為空目錄時回傳 null。
 // 目錄：依排序後的相對路徑（/ 分隔）逐一納入「路徑 + 內容」，與檔案系統列舉順序無關。
 export function hashPath(p) {

@@ -74,6 +74,7 @@ CIM 內建的「同步」功能：把使用者層級的 Claude Code 設定（`~/
       settings.json             # 只含「指派給 common」的 settings 頂層鍵（§6）
       skills/<name>/…
       hooks/notify.ps1
+      cim-docs/<name>…          # CIM 自訂目錄（§4）
     <workId>/
       settings.json
       skills/<name>/…
@@ -124,8 +125,23 @@ CIM 內建的「同步」功能：把使用者層級的 Claude Code 設定（`~/
 | `hooks/<name>` | 同上（hook 腳本檔；hook 定義在 `settings.json#hooks`） | dir / file |
 | `themes/<name>` | 同上 | dir / file |
 | `workflows/<name>` | 同上 | dir / file |
+| `cim-docs/<name>` | 同上（CIM 自訂目錄，見下方說明） | dir / file |
 
 白名單以外一律不碰。
+
+**`cim-docs/`**：不是 Claude Code 的內建目錄，Claude Code 不會自動載入裡面的內容，純粹讓使用者放
+需要跨裝置同步的全域文件（例：說明自己各專案架構的知識文件）。底下結構由使用者自由分類；
+與其他目錄相同，第一層每個子項目是一個單元，資料夾單元整包同步、子目錄層數不限。
+要讓 Claude 讀取，由使用者在 `~/.claude/CLAUDE.md` 以一般文字寫路徑與使用時機
+（刻意不用 `@` 引用，避免每次對話都整份載入）；CIM 不產生也不維護這份索引。
+命名為 `cim-docs` 而非 `docs`，避免與 Claude Code 將來可能使用的目錄名稱相撞。
+
+**空目錄不是單元**：不含任何檔案的目錄（包括只有空子目錄的目錄）視同不存在，不掃描、hash 為 ∅。
+git 不記錄空目錄，若把空目錄當成單元，推送後 repo 中不會有它，下次同步會被誤判為「遠端刪除」。
+
+**檔案大小上限**：單元內任一檔案超過 **5 MB**，該單元標為錯誤、不參與同步（不推送、不拉取、不刪除），
+並顯示是哪個檔案過大。檔案一旦推送，即使之後刪除也會永久留在 git 歷史中、撐大 repo；
+GitHub 對單一檔案在 50 MB 警告、100 MB 拒絕。只檢查本機內容，不限制檔案類型。
 
 **排除清單**（即使在白名單目錄底下也不納入；並作為寫入前的硬性防呆）：
 - 名稱以 `.` 開頭的項目（含 `skills/.trash`）。
@@ -151,7 +167,7 @@ CIM 內建的「同步」功能：把使用者層級的 Claude Code 設定（`~/
 hash 一律以 **repo 形式**計算（即已套用 §6.2 路徑範本化、settings 鍵以穩定排序序列化），
 讓本機與 repo 可直接比對：
 - 檔案：sha256(bytes)。
-- 目錄：sha256(排序後每個檔案的「相對路徑 + bytes」)。
+- 目錄：sha256(排序後每個檔案的「相對路徑 + bytes」)。不含任何檔案的目錄 hash 為 ∅（§4）。
 - settings 鍵：sha256(鍵值以穩定鍵序序列化的 JSON)。
 
 ### 5.2 三方比對

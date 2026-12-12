@@ -64,6 +64,13 @@ export async function commitMutation(dir, mutate) {
     const result = await mutate({ branch: align.branch, empty: align.empty })
     if (!result || !result.ok) return result || { ok: false, error: '操作失敗。' }
 
+    // 先丟掉 index 記住的檔案大小 / 修改時間，讓 git add 逐一比對內容。
+    // Windows 上複製檔案會保留來源的修改時間，若與 repo 舊檔同一秒且大小相同，
+    // git 會以為檔案沒變而漏掉修改（CIM 卻以為已推送）。同步 repo 很小，重新比對的成本可忽略。
+    if (!align.empty) {
+      const rt = await runGit(['read-tree', 'HEAD'], dir)
+      if (!rt.ok) return { ok: false, error: `git read-tree 失敗：${rt.stderr}` }
+    }
     await runGit(['add', '-A'], dir)
     const staged = await runGit(['diff', '--cached', '--name-only'], dir)
     if (!staged.stdout) return { ...result, noChange: true }

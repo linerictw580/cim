@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync, existsSync } from 'fs'
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync, existsSync, utimesSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { runGit } from '../src/main/sync/git.js'
@@ -146,4 +146,23 @@ test('v1 格式的 repo 上拒絕 manifest 操作', async () => {
   const r = await mutateManifest(devA, (m) => ({ ...addProfile(m, '工作'), message: 'x' }))
   assert.equal(r.ok, false)
   assert.equal(readManifest(devA).schemaVersion, 1)
+})
+
+// git 預設以「大小 + 修改時間」判斷檔案是否變動。Windows 上複製檔案會保留來源的修改時間，
+// 若剛好與 repo 舊檔同一秒且大小相同（例：v1 → v2），git add 會漏掉這個修改，
+// CIM 卻以為已推送並更新同步基準，下次同步時反而用 repo 的舊版覆蓋本機。
+test('內容改變但大小與修改時間都相同的檔案也會被 commit', async () => {
+  await connect({ repoDir: devA, remoteUrl: remote, deviceId: 'pc' })
+  const f = join(devA, 'doc.md')
+  const past = new Date('2020-01-01T00:00:00Z')
+  const writeAt = (content) => {
+    writeFileSync(f, content)
+    utimesSync(f, past, past)
+  }
+  assert.ok((await commitMutation(devA, () => (writeAt('v1'), { ok: true, message: 'v1' }))).ok)
+
+  const r = await commitMutation(devA, () => (writeAt('v2'), { ok: true, message: 'v2' }))
+  assert.ok(r.ok, r.error)
+  assert.equal(r.noChange, false)
+  assert.equal((await runGit(['show', 'HEAD:doc.md'], devA)).stdout, 'v2')
 })

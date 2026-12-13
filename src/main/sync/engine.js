@@ -7,6 +7,7 @@ import {
   repoUnitHash,
   settingsKeyOf,
   isExcluded,
+  isKnownUnitPath,
   looksSensitive,
   findOversized,
   MAX_FILE_BYTES
@@ -124,6 +125,9 @@ export function planSync({ claudeDir, repoDir, home, deviceId, manifest, state }
   const items = []
   for (const path of [...paths].sort()) {
     if (isExcluded(path)) continue
+    // 新版 CIM 才支援的單元（只會來自同步狀態）：repo 那一份在這個版本看不到，
+    // 照判定表會被誤判為「遠端刪除」，因此不比對也不列出；基準由 applySync 原封不動保留
+    if (!isKnownUnitPath(path)) continue
     const lu = localByPath.get(path)
     const ru = repoUnits.get(path)
     const kind = (lu && lu.kind) || (ru && ru.kind) || (settingsKeyOf(path) !== null ? 'key' : 'file')

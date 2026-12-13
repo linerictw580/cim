@@ -15,7 +15,8 @@ import {
   readSettings,
   localUnitHash,
   repoUnitHash,
-  settingsKeyUnit
+  settingsKeyUnit,
+  isKnownUnitPath
 } from '../src/main/sync/units.js'
 
 let root
@@ -214,4 +215,15 @@ test('cim-docs 第一層每個子項目是一個單元，隱藏項目與空目�
     ]
   )
   assert.equal(isExcluded('cim-docs/.obsidian'), true)
+})
+
+// 同步狀態裡可能有新版 CIM 才支援的單元；判斷錯成「認得」會被誤判為遠端刪除，
+// 判斷錯成「不認得」則該單元再也不會同步（例：CLAUDE.md 漏判會讓全域指令停止同步）
+test('isKnownUnitPath：只認得 settings 鍵、整檔單元、白名單目錄下剛好一層的項目', () => {
+  for (const p of ['CLAUDE.md', 'keybindings.json', 'settings.json#hooks', 'skills/release', 'cim-docs/a.md', 'rules/x.md']) {
+    assert.equal(isKnownUnitPath(p), true, p)
+  }
+  for (const p of ['future-dir/x.md', 'skills', 'skills/a/b', 'README.md', 'other.json#k']) {
+    assert.equal(isKnownUnitPath(p), false, p)
+  }
 })

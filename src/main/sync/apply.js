@@ -5,6 +5,7 @@ import { commitMutation } from './repo.js'
 import { readManifest, writeManifest, SCHEMA_VERSION } from './manifest.js'
 import {
   isExcluded,
+  isKnownUnitPath,
   settingsKeyOf,
   readSettings,
   writeSettingsKeys,
@@ -113,8 +114,13 @@ export async function applySync(opts) {
     outcome = executeOps({ ops, claudeDir, repoDir, home, manifest, backupDir })
     if (outcome.error) return { ok: false, error: outcome.error }
 
-    // 新的同步狀態：本輪處理過的單元依結果更新；未決定 / 提示類單元保留原基準
+    // 新的同步狀態：本輪處理過的單元依結果更新；未決定 / 提示類單元保留原基準。
+    // 目前版本不認得的單元（新版 CIM 才支援）不在計畫中，也要保留原基準，
+    // 否則之後升級到認得它的版本時 B = ∅，會被誤判為「兩邊各自新增同名」的衝突
     const next = { units: {} }
+    for (const [path, entry] of Object.entries(state.units)) {
+      if (!isKnownUnitPath(path)) next.units[path] = entry
+    }
     const handled = new Set(ops.map((o) => o.item.path))
     for (const item of items) {
       if (!handled.has(item.path) && state.units[item.path]) {

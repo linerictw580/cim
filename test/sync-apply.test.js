@@ -4,11 +4,12 @@ import { mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync, existsSync
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { runGit } from '../src/main/sync/git.js'
-import { connect, alignRemote, mutateManifest } from '../src/main/sync/repo.js'
+import { connect, alignRemote, mutateManifest, commitMutation } from '../src/main/sync/repo.js'
 import { readManifest, addProfile, setDeviceProfiles } from '../src/main/sync/manifest.js'
 import { planSync } from '../src/main/sync/engine.js'
 import { applySync } from '../src/main/sync/apply.js'
-import { readState } from '../src/main/sync/state.js'
+import { readState, writeState } from '../src/main/sync/state.js'
+import { hashPath } from '../src/main/sync/units.js'
 
 // 整合測試：本機 bare repo 當 remote，兩台模擬裝置各有自己的 ~/.claude、clone、同步狀態，
 // 且 home 路徑不同（模擬不同使用者名稱的電腦）。
@@ -344,4 +345,53 @@ test('cim-docs：A 新增後 B 拉到（自動建立目錄、多層子目錄）�
   assert.equal(pb3['cim-docs/game-ecosystem.md'].action, 'conflict')
   assert.ok((await apply(B, {})).ok)
   assert.equal(read(join(B.claudeDir, 'cim-docs', 'game-ecosystem.md')), '# B edit')
+})
+
+// 版本落差：較新版 CIM 支援的單元（例：v0.7.0 之後才加入的 cim-docs/）同步過後，這台改用較舊版本。
+// 舊版本掃描 repo 時看不到這類單元，本機卻能用路徑算出 L = B，若照判定表會變成「遠端刪除」，
+// 使用者可能因此選「刪除本機」而刪掉實際存在的檔案。這裡用 future-dir/ 模擬「目前版本不認得的目錄」。
+async function deviceWithFutureUnit() {
+  const { A } = await twoDevices()
+  write(join(A.claudeDir, 'CLAUDE.md'), '# v1')
+  write(join(A.claudeDir, 'skills', 'release', 'SKILL.md'), 'release')
+  assert.ok((await assignAllNew(A, 'common')).ok)
+
+  // 新版本推送到 repo 的檔案（本機與 repo 內容相同）
+  write(join(A.claudeDir, 'future-dir', 'x.md'), 'future')
+  const pushed = await commitMutation(A.repoDir, () => {
+    write(join(A.repoDir, 'profiles', 'common', 'future-dir', 'x.md'), 'future')
+    return { ok: true, message: 'newer CIM pushes future-dir/x.md' }
+  })
+  assert.ok(pushed.ok, pushed.error)
+
+  // 新版本留下的同步基準
+  const entry = { hash: hashPath(join(A.claudeDir, 'future-dir', 'x.md')), profile: 'common' }
+  const state = readState(A.statePath)
+  state.units['future-dir/x.md'] = entry
+  writeState(A.statePath, state)
+  return { A, entry }
+}
+
+test('目前版本不認得的單元路徑不列入計畫，不會被誤判為遠端刪除', async () => {
+  const { A } = await deviceWithFutureUnit()
+  const p = await preview(A)
+  assert.equal(p['future-dir/x.md'], undefined, '不認得的路徑不應產生任何項目（尤其不可是 remote-deleted）')
+  // 認得的單元照常判定
+  assert.equal(p['CLAUDE.md'].action, 'none')
+  assert.equal(p['skills/release'].action, 'none')
+})
+
+// 若基準在套用後消失，之後升級到認得它的版本時 B = ∅，會被誤判為「兩邊各自新增同名」的衝突
+test('套用同步後，不認得的單元路徑的同步基準原封不動保留', async () => {
+  const { A, entry } = await deviceWithFutureUnit()
+  write(join(A.claudeDir, 'CLAUDE.md'), '# v2')
+  assert.equal((await preview(A))['CLAUDE.md'].action, 'push')
+  const r = await apply(A, {})
+  assert.ok(r.ok, r.error)
+  assert.equal(r.counts.push, 1)
+
+  const after = readState(A.statePath)
+  assert.deepEqual(after.units['future-dir/x.md'], entry)
+  assert.equal(after.units['CLAUDE.md'].hash, hashPath(join(A.claudeDir, 'CLAUDE.md')), '認得的單元照常更新基準')
+  assert.ok(existsSync(join(A.claudeDir, 'future-dir', 'x.md')), '本機檔案不受影響')
 })

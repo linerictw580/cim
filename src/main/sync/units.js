@@ -64,6 +64,15 @@ export function settingsKeyOf(unitPath) {
   return unitPath.startsWith(prefix) ? unitPath.slice(prefix.length) : null
 }
 
+// 目前版本認得的單元路徑：settings 鍵、整檔單元、白名單目錄下剛好一層的項目。
+// 同步狀態裡可能有新版 CIM 才支援的單元，舊版本看不到 repo 那一份，不可拿來比對（§5.2）。
+export function isKnownUnitPath(unitPath) {
+  if (settingsKeyOf(unitPath) !== null) return true
+  if (FILE_UNITS.some((f) => f.key === unitPath)) return true
+  const segs = unitPath.split('/')
+  return segs.length === 2 && segs[1] !== '' && DIR_GROUPS.some((g) => g.key === segs[0])
+}
+
 // 可能含機密的 settings 鍵（env 常放 API key；*Helper 類會執行取得憑證的指令）。
 // 只用於 UI 警告，由使用者自行判斷是否同步。
 const SENSITIVE_KEY_RE = /env|key|token|secret|password|credential|auth/i

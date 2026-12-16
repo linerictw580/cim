@@ -11,7 +11,7 @@ files:
   - '!electron.vite.config.{js,ts,mjs,cjs}'
   - '!electron-builder.yml'
   - '!.claude/*'
-  - '!{README.md,MEMORY.md,.gitignore,.editorconfig}'
+  - '!{README.md,CLAUDE.md,MEMORY.md,.gitignore,.editorconfig}'
 win:
   executableName: CIM
   target:

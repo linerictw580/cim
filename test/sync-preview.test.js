@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { previewUnit, resolveUnitPath, MAX_TEXT_BYTES } from '../src/main/sync/preview.js'
+import { previewUnit, compareDirs, resolveUnitPath, MAX_TEXT_BYTES } from '../src/main/sync/preview.js'
 
 let root, claude, repo
 const HOME = 'C:\\Users\\me'
@@ -104,4 +104,56 @@ test('目錄列出所有檔案並預覽 SKILL.md', () => {
 test('不存在時回報 exists: false', () => {
   assert.deepEqual(preview('CLAUDE.md'), { ok: true, exists: false })
   assert.equal(preview('skills/x', 'repo', 'common').exists, false)
+})
+
+// ===== 資料夾兩邊的檔案比對 =====
+
+const LOCAL = { side: 'local' }
+const COMMON = { side: 'repo', profile: 'common' }
+const compare = (unitPath, left = LOCAL, right = COMMON) =>
+  compareDirs({ claudeDir: claude, repoDir: repo, unitPath, left, right })
+
+// 使用者要先看到「哪些檔案不同」，不能只看 SKILL.md：改在子目錄的檔案也要列出來
+test('資料夾比對列出每個檔案的狀態，有差異的排在前面', () => {
+  const l = join(claude, 'skills', 'kickoff')
+  const r = join(repo, 'profiles', 'common', 'skills', 'kickoff')
+  write(join(l, 'SKILL.md'), 'same')
+  write(join(r, 'SKILL.md'), 'same')
+  write(join(l, 'roles', 'engineer.md'), 'abc')
+  write(join(r, 'roles', 'engineer.md'), 'abd') // 大小相同、內容不同
+  write(join(l, 'new.md'), 'n')
+  write(join(r, 'removed.md'), 'r')
+  assert.deepEqual(compare('skills/kickoff').files, [
+    { path: 'new.md', status: 'left' },
+    { path: 'removed.md', status: 'right' },
+    { path: 'roles/engineer.md', status: 'changed' },
+    { path: 'SKILL.md', status: 'same' }
+  ])
+})
+
+// 檔案大小或數量超過預覽上限時，差異仍要列出，否則會出現「要同步但看不到差在哪」
+test('資料夾比對不受預覽的大小與檔案數上限影響', () => {
+  const l = join(claude, 'skills', 'big')
+  const r = join(repo, 'profiles', 'common', 'skills', 'big')
+  const text = 'a'.repeat(MAX_TEXT_BYTES + 10)
+  write(join(l, 'big.txt'), text + 'x')
+  write(join(r, 'big.txt'), text + 'y')
+  for (let i = 0; i < 205; i++) {
+    write(join(l, 'many', `${i}.txt`), 's')
+    write(join(r, 'many', `${i}.txt`), 's')
+  }
+  write(join(l, 'z-last.md'), 'only local')
+  const { files } = compare('skills/big')
+  assert.equal(files.length, 207)
+  assert.deepEqual(files.slice(0, 2), [
+    { path: 'big.txt', status: 'changed' },
+    { path: 'z-last.md', status: 'left' }
+  ])
+})
+
+test('資料夾比對套用與預覽相同的路徑檢查', () => {
+  assert.equal(compare('projects/a').ok, false)
+  assert.equal(compare('skills/../projects').ok, false)
+  assert.equal(compare('skills/x', LOCAL, { side: 'repo', profile: '../..' }).ok, false)
+  assert.equal(compare('skills/missing').ok, false, '不存在時回報錯誤而不是丟例外')
 })

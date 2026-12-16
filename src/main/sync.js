@@ -8,7 +8,7 @@ import { planSync, summarize } from './sync/engine'
 import { readState } from './sync/state'
 import { applySync } from './sync/apply'
 import { listManaged, moveUnit, setIgnored } from './sync/manage'
-import { previewUnit, resolveUnitPath } from './sync/preview'
+import { previewUnit, compareDirs, resolveUnitPath } from './sync/preview'
 import {
   readManifest,
   addProfile as addProfileTo,
@@ -219,6 +219,11 @@ export function setItemIgnored(cfg, path, ignored) {
 // 預覽單元內容（side: 'local' 本機 / 'repo' 該 profile 在 repo 的版本）
 export function previewItem(cfg, unitPath, side, profile) {
   return previewUnit({ claudeDir: claudeDir(), repoDir: repoDir(), home: homedir(), unitPath, side, profile })
+}
+
+// 比對資料夾單元的兩邊，列出各檔案的狀態（唯讀）。left / right：{ side, profile? }
+export function compareItemDirs(unitPath, left = {}, right = {}) {
+  return compareDirs({ claudeDir: claudeDir(), repoDir: repoDir(), unitPath, left, right })
 }
 
 // 單元的實際檔案路徑（供「在檔案總管中顯示」）；settings 鍵為 settings.json。不存在或不允許回傳 null

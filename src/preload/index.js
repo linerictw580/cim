@@ -74,6 +74,8 @@ contextBridge.exposeInMainWorld('api', {
   syncSetItemIgnored: (path, ignored) => ipcRenderer.invoke('sync:setItemIgnored', path, ignored),
   // 單元預覽（side: 'local' | 'repo'；repo 需帶 profile）→ { ok, error?, exists, type, text?, truncated?, binary?, files?, main? }
   syncPreviewItem: (path, side, profile) => ipcRenderer.invoke('sync:previewItem', path, side, profile),
+  syncCompareItemDirs: (path, left, right) =>
+    ipcRenderer.invoke('sync:compareItemDirs', path, left, right),
   syncRevealItem: (path, side, profile) => ipcRenderer.invoke('sync:revealItem', path, side, profile),
 
   // 複製文字到剪貼簿

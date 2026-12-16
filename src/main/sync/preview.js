@@ -1,4 +1,4 @@
-import { existsSync, openSync, readSync, closeSync, readdirSync, statSync } from 'fs'
+import { existsSync, openSync, readSync, closeSync, readFileSync, readdirSync, statSync } from 'fs'
 import { join } from 'path'
 import { SETTINGS_FILE, isExcluded, settingsKeyOf, readSettings, fromRepoForm } from './units.js'
 
@@ -56,11 +56,11 @@ function mainFileOf(dir) {
   return md[0] || null
 }
 
-function listFiles(dir) {
+function listFiles(dir, max = MAX_DIR_FILES) {
   const files = []
   const walk = (d, rel) => {
     for (const name of readdirSync(d).sort()) {
-      if (files.length >= MAX_DIR_FILES) return
+      if (files.length >= max) return
       const full = join(d, name)
       const r = rel ? `${rel}/${name}` : name
       const st = statSync(full)
@@ -101,6 +101,38 @@ export function previewUnit({ claudeDir, repoDir, home, unitPath, side, profile 
       }
     }
     return { ok: true, exists: true, type: 'file', ...readText(r.path) }
+  } catch (e) {
+    return { ok: false, error: `讀取失敗：${e.message}` }
+  }
+}
+
+// 比對資料夾單元的兩邊，列出每個檔案的狀態，有差異的排在前面。
+// left / right：{ side, profile? }。以完整內容比對，與同步 hash 的判定一致；
+// 不限制檔案數量，否則超出上限的差異會被漏掉。
+// 回傳 { ok, error?, files: [{ path, status: 'changed'|'left'|'right'|'same' }] }
+//   status 的 'left' / 'right' 表示只在那一邊
+export function compareDirs({ claudeDir, repoDir, unitPath, left, right }) {
+  const l = resolveUnitPath({ claudeDir, repoDir, unitPath, ...left })
+  const r = resolveUnitPath({ claudeDir, repoDir, unitPath, ...right })
+  if (l.error || r.error) return { ok: false, error: l.error || r.error }
+  try {
+    const sizes = (dir) => new Map(listFiles(dir, Infinity).map((f) => [f.path, f.size]))
+    const a = sizes(l.path)
+    const b = sizes(r.path)
+    const statusOf = (f) => {
+      if (!b.has(f)) return 'left'
+      if (!a.has(f)) return 'right'
+      const same =
+        a.get(f) === b.get(f) && readFileSync(join(l.path, f)).equals(readFileSync(join(r.path, f)))
+      return same ? 'same' : 'changed'
+    }
+    const files = [...new Set([...a.keys(), ...b.keys()])]
+      .sort()
+      .map((path) => ({ path, status: statusOf(path) }))
+    return {
+      ok: true,
+      files: [...files.filter((f) => f.status !== 'same'), ...files.filter((f) => f.status === 'same')]
+    }
   } catch (e) {
     return { ok: false, error: `讀取失敗：${e.message}` }
   }

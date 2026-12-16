@@ -28,6 +28,7 @@ import {
   moveItem,
   setItemIgnored,
   previewItem,
+  compareItemDirs,
   itemFilePath
 } from './sync'
 
@@ -163,6 +164,9 @@ export function registerIpc() {
   )
   ipcMain.handle('sync:previewItem', (event, path, side, profile) =>
     previewItem(store.get('sync'), path, side, profile)
+  )
+  ipcMain.handle('sync:compareItemDirs', (event, path, left, right) =>
+    compareItemDirs(path, left, right)
   )
   // 只在檔案總管中選取，不以預設程式開啟（避免 .js / .bat 等腳本被直接執行）
   ipcMain.handle('sync:revealItem', (event, path, side, profile) => {

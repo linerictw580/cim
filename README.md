@@ -55,7 +55,7 @@
 
 ## 開發
 
-需求：Node.js 20+、Windows 10/11。
+需求：Node.js 22+、Windows 10/11。
 
 ```powershell
 npm install      # 安裝相依

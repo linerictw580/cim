@@ -32,17 +32,26 @@ export default function DiffView({ left, right, heads }) {
   useEffect(() => setCur(-1), [diff])
   const total = diff.hunks.length
 
+  // 差異區塊涵蓋的列：從起點到下一個相同列之前（不含）
+  const endOf = (start) => {
+    let end = start
+    while (end < diff.rows.length && diff.rows[end].type !== 'same') end++
+    return end
+  }
+  const curStart = cur >= 0 ? diff.hunks[cur] : -1
+  const curEnd = cur >= 0 ? endOf(curStart) : -1
+
+  // 捲動到第 h 處並置中；區塊太長放不下時從開頭顯示，上方留一列相同內容當作上下文
   const goTo = (h) => {
     setCur(h)
-    const row = bodyRef.current?.querySelector(`[data-row="${diff.hunks[h]}"]`)
-    // 差異區塊上方留一列相同內容當作上下文
-    if (row) bodyRef.current.scrollTo({ top: Math.max(row.offsetTop - 18, 0), behavior: 'smooth' })
+    const body = bodyRef.current
+    const rowAt = (i) => body.querySelector(`[data-row="${i}"]`)
+    const first = rowAt(diff.hunks[h])
+    const last = rowAt(endOf(diff.hunks[h]) - 1)
+    const height = last.offsetTop + last.offsetHeight - first.offsetTop
+    const above = Math.max((body.clientHeight - height) / 2, 18)
+    body.scrollTo({ top: Math.max(first.offsetTop - above, 0), behavior: 'smooth' })
   }
-
-  // 目前差異區塊涵蓋的列：從起點到下一個相同列之前
-  const curStart = cur >= 0 ? diff.hunks[cur] : -1
-  let curEnd = curStart
-  while (curStart >= 0 && curEnd < diff.rows.length && diff.rows[curEnd].type !== 'same') curEnd++
 
   return (
     <div className="diff">
@@ -61,18 +70,19 @@ export default function DiffView({ left, right, heads }) {
         {total > 0 && (
           <span className="diff__nav">
             {cur >= 0 && (
-              <span className="diff__pos">
+              <button
+                className="link-btn diff__pos"
+                title="回到目前這一處差異"
+                onClick={() => goTo(cur)}
+              >
                 第 {cur + 1} / {total} 處
-              </span>
+              </button>
             )}
-            <button className="btn btn--sm" disabled={cur <= 0} onClick={() => goTo(cur - 1)}>
+            {/* 循環跳轉：只有一處差異時，捲走後再按一次就能回到該處 */}
+            <button className="btn btn--sm" onClick={() => goTo(cur <= 0 ? total - 1 : cur - 1)}>
               上一處
             </button>
-            <button
-              className="btn btn--sm"
-              disabled={cur >= total - 1}
-              onClick={() => goTo(cur + 1)}
-            >
+            <button className="btn btn--sm" onClick={() => goTo((cur + 1) % total)}>
               下一處
             </button>
           </span>

@@ -167,7 +167,7 @@ export default function SyncRun({ status, onSynced }) {
   const undecided = plan ? plan.summary.decisions - decidedCount : 0
 
   return (
-    <div className="field">
+    <div className="field field--wide">
       <span className="field__label">同步</span>
       <div className="sync-run__bar">
         <button className="btn" disabled={!!busy} onClick={() => check()}>

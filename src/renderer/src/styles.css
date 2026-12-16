@@ -1585,6 +1585,23 @@ body {
   color: #e0a84c;
 }
 
+/* ---- 同步頁寬度 ---- */
+/* 會展開逐行比對的清單（field--wide）隨視窗變寬；其餘表單與說明維持一般寬度，避免一行過長 */
+.form--sync {
+  max-width: 1400px;
+}
+
+.form--sync > :not(.field--wide),
+.field--wide > .field__hint,
+.field--wide .sync-list--narrow {
+  max-width: 520px;
+}
+
+/* 清單變寬時，標籤與下拉選單仍留在項目名稱附近，只有展開的預覽用滿寬度 */
+.field--wide .sync-list__entry > .sync-list__row {
+  max-width: 520px;
+}
+
 /* ---- 同步項目預覽 ---- */
 .sync-list__entry {
   border-bottom: 1px solid var(--border);
@@ -1671,8 +1688,10 @@ body {
 
 /* ===== 預覽：資料夾比對（DirDiff） ===== */
 
+/* 不隨預覽變寬：狀態要留在檔名附近；496px 讓右緣對齊上方項目列（520px 扣掉左右內距） */
 .dir-diff__files {
   list-style: none;
+  max-width: 496px;
   margin: 0 0 10px;
   padding: 4px;
   max-height: 160px;
@@ -1780,7 +1799,7 @@ body {
 /* 整張表只有一個捲軸：左右一起捲動。position: relative 讓列的 offsetTop 以表格為基準（跳轉用） */
 .diff__body {
   position: relative;
-  max-height: 420px;
+  max-height: 60vh;
   overflow: auto;
   background: var(--bg);
   border: 1px solid var(--border);

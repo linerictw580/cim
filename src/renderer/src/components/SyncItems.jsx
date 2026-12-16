@@ -68,7 +68,7 @@ export default function SyncItems({ status }) {
   ]
 
   return (
-    <div className="field">
+    <div className="field field--wide">
       <span className="field__label">項目管理</span>
       <div className="sync-run__bar">
         <button className="btn" disabled={busy} onClick={toggle}>
@@ -141,7 +141,7 @@ export default function SyncItems({ status }) {
                 不同步
                 <span className="sync-list__count">· {data.ignored.length} 項</span>
               </div>
-              <ul className="sync-list">
+              <ul className="sync-list sync-list--narrow">
                 {data.ignored.map((path) => (
                   <li key={path} className="sync-list__row">
                     <span className="sync-list__name">{displayName(path)}</span>

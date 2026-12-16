@@ -57,7 +57,7 @@ export default function SyncPage() {
         <h1>同步</h1>
       </header>
 
-      <div className="form">
+      <div className="form form--sync">
         {/* ---- 連線 ---- */}
         {!gitReady ? (
           <div className="field">

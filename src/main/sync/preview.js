@@ -1,6 +1,6 @@
 import { existsSync, openSync, readSync, closeSync, readdirSync, statSync } from 'fs'
-import { join, normalize, sep } from 'path'
-import { isExcluded, settingsKeyOf, readSettings, fromRepoForm } from './units.js'
+import { join } from 'path'
+import { SETTINGS_FILE, isExcluded, settingsKeyOf, readSettings, fromRepoForm } from './units.js'
 
 // 單元內容預覽（唯讀），讓使用者在決定 profile 前先看內容。不依賴 electron。
 // 呼叫端只傳「單元路徑 + 本機 / repo 哪一邊」，實際檔案路徑在此組出並檢查，
@@ -14,9 +14,11 @@ const PROFILE_RE = /^[A-Za-z0-9._-]+$/
 // settings 鍵回傳所在的 settings.json 路徑
 export function resolveUnitPath({ claudeDir, repoDir, unitPath, side, profile }) {
   if (typeof unitPath !== 'string' || !unitPath) return { error: '無效的項目。' }
-  const filePart = unitPath.split('#')[0]
-  if (isExcluded(unitPath) || normalize(filePart).split(sep).includes('..'))
-    return { error: '此項目不允許預覽。' }
+  // 只有 settings 鍵的 # 是分隔符號；其他路徑的 # 是檔名的一部分（例如 c#.md）
+  const filePart = settingsKeyOf(unitPath) !== null ? SETTINGS_FILE : unitPath
+  // Windows 上 \ 也是路徑分隔，兩種都要拆開檢查；以 . 開頭同時涵蓋隱藏檔與 ..
+  const hidden = filePart.split(/[\\/]/).some((s) => s.startsWith('.'))
+  if (hidden || isExcluded(unitPath)) return { error: '此項目不允許預覽。' }
 
   let base
   if (side === 'local') base = claudeDir

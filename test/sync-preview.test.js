@@ -31,7 +31,15 @@ const preview = (unitPath, side = 'local', profile) =>
 // 預覽的路徑來自 renderer，必須擋掉白名單以外的檔案，否則可被用來讀取 OAuth token 等機密
 test('拒絕預覽排除清單、跳脫目錄與不合法的 profile', () => {
   write(join(claude, '.credentials.json'), 'secret')
-  for (const bad of ['.credentials.json', 'skills/synced/x', 'projects/a', 'skills/../.credentials.json', '']) {
+  for (const bad of [
+    '.credentials.json',
+    'skills/synced/x',
+    'projects/a',
+    'skills/../.credentials.json',
+    'skills\\..\\.credentials.json', // Windows 上 \ 也是路徑分隔
+    'skills/x#/../../.credentials.json', // # 之後的部分也要檢查
+    ''
+  ]) {
     assert.equal(preview(bad).ok, false, bad)
   }
   assert.equal(preview('CLAUDE.md', 'repo', '../..').ok, false)
@@ -67,6 +75,12 @@ test('檔案顯示文字內容；超過上限截斷；二進位檔不顯示內�
   const bin = preview('hooks/bin.exe')
   assert.equal(bin.binary, true)
   assert.equal(bin.text, undefined)
+})
+
+// # 只在 settings.json 是鍵的分隔符號，其他地方是檔名的一部分
+test('檔名含 # 的檔案可以正常預覽', () => {
+  write(join(claude, 'skills', 'lang', 'c#.md'), 'C sharp')
+  assert.equal(preview('skills/lang/c#.md').text, 'C sharp')
 })
 
 // skill 是目錄：使用者要看的是 SKILL.md 寫了什麼，以及附帶哪些檔案

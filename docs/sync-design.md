@@ -276,8 +276,13 @@ profile 且 B ≠ ∅」→ 刪除確認。
   預覽改為逐行比對：單一捲軸的對齊表（左右行號 + 內容，長行換行後仍對齊），刪除行標紅、新增行標綠，
   被修改的行左右並排，一邊多出的行另一邊補空白列；可用「上一處 / 下一處」跳到各差異區塊並顯示目前位置。
   兩邊相同顯示「內容相同」；只差在換行字元（CRLF / LF）時明確提示，不把每一行都標成修改。
-  超過 100 KB 時只比對開頭 100 KB 並標示。資料夾單元、只有一邊、二進位檔維持一般預覽。
+  超過 100 KB 時只比對開頭 100 KB 並標示。只有一邊、二進位檔維持一般預覽。
   比對以 `diff` 套件（jsdiff）逐行計算，只在 renderer 執行。
+- **資料夾比對**：單元兩邊都是資料夾（例如 skill）時，先列出兩邊所有檔案與狀態：已修改 / 只在其中一邊 / 相同，
+  有差異的排在前面。點選檔案即以上述單一檔案的方式顯示（兩邊都有就逐行比對，只有一邊就顯示那一邊的內容）；
+  預設選取第一個有差異的檔案，全部相同時選取主要檔案（`SKILL.md` 或第一個 `.md`）。
+  檔案狀態由主程序比對完整內容（bytes）得出，與同步 hash 的判定一致，不受 100 KB 預覽上限影響，
+  也不限制檔案數量（避免漏列有差異的檔案）。一邊是資料夾、另一邊是檔案時維持一般預覽。
 - Remote 必須為私有 repo；連線時 UI 提示使用者確認。
 - 指派 settings 鍵時，對可能含機密的鍵（`env`、`apiKeyHelper` 等）顯示警告，由使用者自審。
 - git 換行：CIM 的 clone 設定 `core.autocrlf=false`，確保寫入與讀回的 bytes 一致，hash 才穩定。
@@ -354,7 +359,7 @@ profile 且 B ≠ ∅」→ 刪除確認。
 - `src/main/sync/state.js` — 本機同步狀態 `userData/sync-state.json`（每單元 `{ hash, profile }`）
 - `src/main/sync/apply.js` — 套用同步：在 commitMutation 內重算計畫、驗證決策是否仍有效、寫入本機 / repo、成功後更新同步狀態
 - `src/main/sync/manage.js` — 項目管理：列出 repo 內項目、搬移 profile、設為 / 取消不同步
-- `src/main/sync/preview.js` — 單元內容預覽（settings 鍵值、檔案文字、目錄清單 + 主要 .md）與路徑防護
+- `src/main/sync/preview.js` — 單元內容預覽（settings 鍵值、檔案文字、目錄清單 + 主要 .md）、資料夾兩邊的檔案比對與路徑防護
 - `test/*.test.js` — `npm test`（`node:test`）；`src/main/sync/` 內的 import 需寫明 `.js` 副檔名才能在 Node 直接載入
 - `src/main/store.js` — `sync` 持久化 key（deviceId / remoteUrl / lastSyncAt）
 - `src/main/ipc.js` — `sync:*` IPC handlers

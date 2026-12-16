@@ -100,8 +100,10 @@ export default function SyncItems({ status }) {
                         <span className="unit-toggle__chevron">
                           <ChevronDownIcon />
                         </span>
-                        {displayName(u.path)}
-                        {u.sensitive && <span className="sync-warn">可能含機密</span>}
+                        <span>
+                          {displayName(u.path)}{' '}
+                          {u.sensitive && <span className="sync-warn">可能含機密</span>}
+                        </span>
                       </span>
                       {u.profiles.length > 1 && (
                         <span className="field__hint--error">

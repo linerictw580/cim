@@ -1556,7 +1556,7 @@ body {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  word-break: break-all;
+  overflow-wrap: anywhere; /* 優先在單字之間換行，單字本身放不下才從中間斷開 */
 }
 
 .link-btn {
@@ -1577,7 +1577,10 @@ body {
   margin: 4px 0 8px;
 }
 
+/* 接在名稱後面；同一行放不下時整個標籤換到下一行，不擠壓名稱 */
 .sync-warn {
+  display: inline-block;
+  white-space: nowrap;
   font-size: 11px;
   padding: 1px 6px;
   border-radius: 10px;

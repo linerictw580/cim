@@ -243,10 +243,12 @@ export default function SyncRun({ status, onSynced }) {
                                 <ChevronDownIcon />
                               </span>
                             )}
-                            {unitName(i)}
-                            {i.sensitive && ['push', 'new', 'conflict'].includes(i.action) && (
-                              <span className="sync-warn">可能含機密，請確認後再同步</span>
-                            )}
+                            <span>
+                              {unitName(i)}{' '}
+                              {i.sensitive && ['push', 'new', 'conflict'].includes(i.action) && (
+                                <span className="sync-warn">可能含機密，請確認後再同步</span>
+                              )}
+                            </span>
                           </span>
                           {reasonOf(i, profileLabel) && (
                             <span className="sync-list__count">{reasonOf(i, profileLabel)}</span>

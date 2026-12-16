@@ -1647,11 +1647,13 @@ body {
   padding: 0 12px 12px;
 }
 
+/* 「在檔案總管中顯示」緊跟在來源名稱後面，並排時才不會被看成屬於另一邊 */
 .unit-preview__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 2px 12px;
+  white-space: nowrap;
   font-size: 12px;
   color: var(--text-dim);
   margin-bottom: 4px;
@@ -1692,13 +1694,21 @@ body {
 .dir-diff__files {
   list-style: none;
   max-width: 496px;
-  margin: 0 0 10px;
+  margin: 0;
   padding: 4px;
   max-height: 160px;
   overflow: auto;
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 6px;
+}
+
+/* 目前選取的檔名：與上方的檔案清單拉開距離，作為下方內容的標題 */
+.dir-diff__title {
+  margin: 18px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  word-break: break-word;
 }
 
 /* 左邊檔名可換行，右邊狀態固定大小、不被擠壓 */
@@ -1762,10 +1772,31 @@ body {
   display: block;
 }
 
+/* 摘要、欄位標題、內容同在一個外框內 */
+.diff {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
 .diff__heads {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+  font-family: 'Segoe UI', 'Microsoft JhengHei', system-ui, sans-serif;
+}
+
+.diff__heads > .unit-preview__head {
+  margin: 0;
+  padding: 5px 8px;
+}
+
+.diff__heads > :nth-child(2) {
+  border-left: 1px solid var(--border);
 }
 
 .diff__summary {
@@ -1776,7 +1807,9 @@ body {
   gap: 4px 12px;
   font-size: 12px;
   color: var(--text-dim);
-  margin: 6px 0 4px;
+  padding: 6px 8px;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
 }
 
 /* 左邊說明可換行；右邊按鈕固定大小、不被擠壓，放不下時整組換到下一行 */
@@ -1802,8 +1835,6 @@ body {
   max-height: 60vh;
   overflow: auto;
   background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
   font-family: Consolas, 'Courier New', monospace;
   font-size: 12px;
   line-height: 1.5;

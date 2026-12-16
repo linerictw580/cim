@@ -28,6 +28,7 @@ export default function DiffView({ left, right, heads }) {
 
   // 「上一處 / 下一處」：cur 為目前所在的差異區塊（-1 表示尚未跳轉）
   const bodyRef = useRef(null)
+  const headsRef = useRef(null)
   const [cur, setCur] = useState(-1)
   useEffect(() => setCur(-1), [diff])
   const total = diff.hunks.length
@@ -49,14 +50,13 @@ export default function DiffView({ left, right, heads }) {
     const first = rowAt(diff.hunks[h])
     const last = rowAt(endOf(diff.hunks[h]) - 1)
     const height = last.offsetTop + last.offsetHeight - first.offsetTop
-    const above = Math.max((body.clientHeight - height) / 2, 18)
+    const headH = headsRef.current.offsetHeight // 固定的標題列會蓋住最上方，可見範圍要扣掉
+    const above = headH + Math.max((body.clientHeight - headH - height) / 2, 18)
     body.scrollTo({ top: Math.max(first.offsetTop - above, 0), behavior: 'smooth' })
   }
 
   return (
     <div className="diff">
-      <div className="diff__heads">{heads}</div>
-
       <div className="diff__summary">
         <span className="diff__summary-text">
           {diff.identical
@@ -90,6 +90,10 @@ export default function DiffView({ left, right, heads }) {
       </div>
 
       <div ref={bodyRef} className="diff__body" style={{ '--no-w': `calc(${String(maxNo).length}ch + 12px)` }}>
+        {/* 放在捲動區內並固定於頂端：欄寬與下方內容一致，捲動時仍看得出哪一邊是本機 */}
+        <div ref={headsRef} className="diff__heads">
+          {heads}
+        </div>
         {diff.rows.map((r, i) => {
           const lk = r.type === 'del' || r.type === 'change' ? 'del' : null
           const rk = r.type === 'add' || r.type === 'change' ? 'add' : null

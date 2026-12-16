@@ -145,7 +145,12 @@ function DirDiff({ path, sides, mainPath }) {
           </li>
         ))}
       </ul>
-      {file && <UnitPreview key={file.path} path={`${path}/${file.path}`} sides={fileSides} />}
+      {file && (
+        <>
+          <div className="dir-diff__title">{file.path}</div>
+          <UnitPreview key={file.path} path={`${path}/${file.path}`} sides={fileSides} />
+        </>
+      )}
     </>
   )
 }

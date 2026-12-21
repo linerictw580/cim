@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import DiffView from './DiffView'
+import { diffTones } from '../syncDecisions'
 
 // 同步單元的內容預覽（唯讀）。sides 有兩個時：兩邊都是文字就逐行比對（DiffView），
 // 兩邊都是資料夾就列出檔案狀態並逐檔比對（DirDiff），否則並排顯示（二進位檔、只有一邊存在）。
 // 規格見 docs/sync-design.md §7。
 // sides: [{ side: 'local' | 'repo', profile?, title }]
+// direction: 'push' | 'pull' | null（同步方向，決定差異的顏色；見 syncDecisions 的 diffTones）
 
 function formatSize(n) {
   if (n < 1024) return `${n} B`
@@ -88,7 +90,7 @@ const onlyIn = (title) => `只在${/^[a-z]/i.test(title) ? ' ' : ''}${title}`
 
 // 兩邊都是資料夾：上方列出檔案與狀態（有差異的在前），下方以單一檔案的方式顯示選取的檔案。
 // mainPath：全部相同時預設選取的檔案
-function DirDiff({ path, sides, mainPath }) {
+function DirDiff({ path, sides, mainPath, direction }) {
   const [left, right] = sides
   const [result, setResult] = useState(null)
   const [selected, setSelected] = useState(null)
@@ -118,6 +120,8 @@ function DirDiff({ path, sides, mainPath }) {
     right: onlyIn(right.title),
     same: '相同'
   }
+  const [leftTone, rightTone] = diffTones(direction)
+  const tone = { changed: 'changed', left: leftTone, right: rightTone, same: 'same' }
   const file = files.find((f) => f.path === selected)
   const fileSides =
     file?.status === 'left' ? [left] : file?.status === 'right' ? [right] : sides
@@ -138,7 +142,7 @@ function DirDiff({ path, sides, mainPath }) {
               onClick={() => setSelected(f.path)}
             >
               <span className="dir-diff__name">{f.path}</span>
-              <span className={`dir-diff__status dir-diff__status--${f.status}`}>
+              <span className={`dir-diff__status dir-diff__status--${tone[f.status]}`}>
                 {label[f.status]}
               </span>
             </button>
@@ -148,14 +152,14 @@ function DirDiff({ path, sides, mainPath }) {
       {file && (
         <>
           <div className="dir-diff__title">{file.path}</div>
-          <UnitPreview key={file.path} path={`${path}/${file.path}`} sides={fileSides} />
+          <UnitPreview key={file.path} path={`${path}/${file.path}`} sides={fileSides} direction={direction} />
         </>
       )}
     </>
   )
 }
 
-export default function UnitPreview({ path, sides }) {
+export default function UnitPreview({ path, sides, direction = null }) {
   const sideKey = sides.map((s) => `${s.side}:${s.profile || ''}`).join('|')
   const [data, setData] = useState({}) // sideKey 中每一邊的 key → 預覽結果
 
@@ -181,6 +185,7 @@ export default function UnitPreview({ path, sides }) {
         <DiffView
           left={dataOf(sides[0])}
           right={dataOf(sides[1])}
+          direction={direction}
           heads={sides.map((s) => (
             <PaneHead key={`${s.side}:${s.profile || ''}`} path={path} {...s} data={dataOf(s)} />
           ))}
@@ -192,7 +197,13 @@ export default function UnitPreview({ path, sides }) {
     const main = sides.map((s) => dataOf(s).main).find(Boolean)
     return (
       <div className="unit-preview unit-preview--diff">
-        <DirDiff key={`${path}|${sideKey}`} path={path} sides={sides} mainPath={main?.path || null} />
+        <DirDiff
+          key={`${path}|${sideKey}`}
+          path={path}
+          sides={sides}
+          mainPath={main?.path || null}
+          direction={direction}
+        />
       </div>
     )
   }

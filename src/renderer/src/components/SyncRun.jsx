@@ -3,7 +3,7 @@ import Dropdown from './Dropdown'
 import ConfirmDialog from './ConfirmDialog'
 import UnitPreview from './UnitPreview'
 import { ChevronDownIcon } from './icons'
-import { optionsFor, toDecision, SKIP } from '../syncDecisions'
+import { optionsFor, toDecision, directionOf, SKIP } from '../syncDecisions'
 
 // 一鍵雙向同步：檢查變更（對齊遠端 + 三方比對）→ 預覽 / 決定 → 套用。點項目名稱可展開內容預覽。
 
@@ -268,7 +268,13 @@ export default function SyncRun({ status, onSynced }) {
                           )
                         )}
                       </div>
-                      {isOpen && <UnitPreview path={i.path} sides={sides} />}
+                      {isOpen && (
+                        <UnitPreview
+                          path={i.path}
+                          sides={sides}
+                          direction={directionOf(i, choices[i.path])}
+                        />
+                      )}
                     </li>
                   )
                 })}

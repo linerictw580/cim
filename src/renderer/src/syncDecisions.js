@@ -56,3 +56,21 @@ export function toDecision(item, value) {
   const [choice, profile] = value.split(':')
   return profile ? { action: item.action, choice, profile } : { action: item.action, choice }
 }
+
+// 套用後內容往哪邊走：'push' 本機蓋過 repo / 'pull' repo 蓋過本機 / null 還沒決定或不會覆寫任何一邊。
+// value 為下拉選單目前的值（自動推送 / 拉取的項目沒有選單，不需傳入）
+export function directionOf(item, value) {
+  if (item.action === 'push' || item.action === 'pull') return item.action
+  const d = toDecision(item, value)
+  if (d?.choice === 'keep-local') return 'push'
+  if (d?.choice === 'keep-remote') return 'pull'
+  return null
+}
+
+// 差異預覽中 [左邊（本機）, 右邊（repo）] 獨有內容的標示：
+// 'add' 套用後會新增（綠）/ 'del' 套用後會消失（紅）/ 'left'、'right' 方向未定，只區分是哪一邊
+export function diffTones(direction) {
+  if (direction === 'push') return ['add', 'del']
+  if (direction === 'pull') return ['del', 'add']
+  return ['left', 'right']
+}

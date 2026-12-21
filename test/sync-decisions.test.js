@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { optionsFor, toDecision, SKIP } from '../src/renderer/src/syncDecisions.js'
+import { optionsFor, toDecision, directionOf, diffTones, SKIP } from '../src/renderer/src/syncDecisions.js'
 import { classify } from '../src/main/sync/engine.js'
 
 const subscribed = [
@@ -58,4 +58,20 @@ test('保留並推回 repo：原 profile 無效時改為逐一列出可選 profi
     choice: 'keep-local',
     profile: 'p-work'
   })
+})
+
+// 綠色 = 套用後會多出來、紅色 = 套用後會消失。推送時標反，使用者會以為本機新增的內容要被刪掉
+test('差異顏色依同步方向：推送時本機獨有的為新增，拉取時 repo 獨有的為新增', () => {
+  const auto = (L, R, B) => classify({ subscribed: SUB, repoProfiles: ['common'], L, R, B })
+  assert.deepEqual(diffTones(directionOf(auto('b', 'a', 'a'))), ['add', 'del'], '只有本機改過 → 推送')
+  assert.deepEqual(diffTones(directionOf(auto('a', 'b', 'a'))), ['del', 'add'], '只有 repo 改過 → 拉取')
+})
+
+test('衝突在選擇前不標新增 / 刪除，選了之後依選擇的方向標示', () => {
+  const item = { path: 'x', ...classify({ subscribed: SUB, repoProfiles: ['common'], L: 'b', R: 'c', B: 'a' }) }
+  assert.equal(item.action, 'conflict')
+  assert.deepEqual(diffTones(directionOf(item, undefined)), ['left', 'right'])
+  assert.deepEqual(diffTones(directionOf(item, SKIP)), ['left', 'right'])
+  assert.deepEqual(diffTones(directionOf(item, 'keep-local')), ['add', 'del'])
+  assert.deepEqual(diffTones(directionOf(item, 'keep-remote')), ['del', 'add'])
 })

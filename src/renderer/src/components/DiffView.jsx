@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildDiffRows } from '../diffRows'
+import { diffTones } from '../syncDecisions'
 
 // 兩邊文字的逐行比對（docs/sync-design.md §7）。整張表只有一個捲軸，左右一定一起捲動；
 // 每一列左右是同一段內容，長行換行後仍對齊。
-// left / right：syncPreviewItem 的結果（已確認是文字）；heads：兩邊的標題列（由 UnitPreview 提供）
+// left / right：syncPreviewItem 的結果（已確認是文字）；heads：兩邊的標題列（由 UnitPreview 提供）；
+// direction：同步方向，決定兩邊獨有的內容標成新增或刪除（見 diffTones）
 
 function Cell({ line, kind }) {
   if (!line) return <div className="diff__no diff__no--empty" />
@@ -15,7 +17,8 @@ function Text({ line, kind }) {
   return <div className={kind ? `diff__text diff__text--${kind}` : 'diff__text'}>{line.text || ' '}</div>
 }
 
-export default function DiffView({ left, right, heads }) {
+export default function DiffView({ left, right, heads, direction }) {
+  const [leftTone, rightTone] = diffTones(direction)
   const diff = useMemo(
     () => buildDiffRows(left.text || '', right.text || ''),
     [left.text, right.text]
@@ -95,8 +98,8 @@ export default function DiffView({ left, right, heads }) {
           {heads}
         </div>
         {diff.rows.map((r, i) => {
-          const lk = r.type === 'del' || r.type === 'change' ? 'del' : null
-          const rk = r.type === 'add' || r.type === 'change' ? 'add' : null
+          const lk = r.type === 'del' || r.type === 'change' ? leftTone : null
+          const rk = r.type === 'add' || r.type === 'change' ? rightTone : null
           return (
             <div
               key={i}

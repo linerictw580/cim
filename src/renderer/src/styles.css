@@ -1865,8 +1865,10 @@ body {
   user-select: none;
 }
 
+/* 左側留給 + / - 符號的位置；沒有符號的行也留，內容才會對齊 */
 .diff__text {
-  padding: 0 8px;
+  position: relative;
+  padding: 0 8px 0 20px;
   white-space: pre-wrap;
   word-break: break-word;
   min-width: 0;
@@ -1887,7 +1889,24 @@ body {
   background: rgba(63, 185, 80, 0.18);
 }
 
-/* 方向未定（還沒選要保留哪一邊）：只區分左右，不暗示新增或刪除 */
+/* 不只靠顏色區分新增與刪除。用 ::before 畫出，選取複製內容時不會帶到符號 */
+.diff__text--add::before,
+.diff__text--del::before {
+  position: absolute;
+  left: 6px;
+}
+
+.diff__text--add::before {
+  content: '+';
+  color: #3fb950;
+}
+
+.diff__text--del::before {
+  content: '-';
+  color: #f85149;
+}
+
+/* 方向未定（還沒選要保留哪一邊）：只區分左右，不暗示新增或刪除，也不加符號 */
 .diff__no--left,
 .diff__text--left {
   background: rgba(88, 166, 255, 0.18);
